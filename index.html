@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>اضغط بسرعة V8.6 🎮</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif;background:#0d1422;color:#fff}
+body{touch-action:none}
+#top{height:70px;background:#182238;display:flex;justify-content:space-around;align-items:center;position:relative;z-index:3000}
+.stat{text-align:center}.label{font-size:11px;color:#9da8bd}.number{font-size:21px;font-weight:bold}
+#game{position:relative;height:calc(100vh - 70px);overflow:hidden;background:radial-gradient(circle,#293957,#0b101a)}
+button{border:0;border-radius:14px;padding:12px 18px;margin:5px;font-size:16px;font-weight:bold;background:#fff;color:#111;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.94)}
+#sound,#back{position:absolute;top:10px;z-index:6000;background:#303c58;color:white}
+#sound{left:10px}#back{right:10px;display:none}
+#screen{position:absolute;inset:0;z-index:2000;display:flex;justify-content:center;align-items:center;padding:15px;overflow:auto}
+.card{width:94%;max-width:500px;max-height:94vh;overflow:auto;padding:20px;border-radius:25px;background:rgba(24,34,56,.98);box-shadow:0 15px 50px #0008;text-align:center}
+h1{font-size:28px;margin:5px 0 15px}.desc{line-height:1.8;color:#c6cfdf}.shape{font-size:45px;margin:10px}
+.progress{height:10px;background:#303c58;border-radius:20px;overflow:hidden;margin:10px 0}.fill{height:100%;background:#4cd137}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:8px}.level{background:#202c46;padding:10px;border-radius:14px}
+#target,#bomb{position:absolute;display:none;align-items:center;justify-content:center;border-radius:50%;z-index:500;touch-action:manipulation}
+#bomb{width:65px;height:65px;background:#111;border:4px solid #777;font-size:38px;z-index:600}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#runnerCanvas,#parkingCanvas{display:none;z-index:100;touch-action:none}
+.info{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:4500;display:none;background:#000b;padding:8px 15px;border-radius:15px;font-weight:bold}
+#difficultyInfo{top:50px;font-size:13px}
+.control{position:absolute;z-index:5000;display:none}
+.control button{width:62px;height:62px;padding:0;font-size:25px;background:#fffe}
+#left{left:15px;bottom:20px}#right{left:85px;bottom:20px}
+#up{right:85px;bottom:20px}#down{right:15px;bottom:20px}
+#ability{right:10px;bottom:20px;display:none}
+#ability button{width:72px;height:62px;padding:0;font-size:27px;background:#f1c40f}
+#ability.ready button{background:#f1c40f}
+#ability.cooldown button{background:#555;color:#ddd;font-size:21px}
+#carSmall{right:15px;bottom:95px;display:none}
+#carNormal{right:85px;bottom:95px;display:none}
+#carSmall button,#carNormal button{width:62px;height:58px;padding:0;font-size:25px;background:#fffe}
+#double{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7000;display:none;background:#f1c40f;color:#111;font-size:30px;padding:20px 35px;border-radius:25px;box-shadow:0 0 40px #f1c40f;text-align:center;cursor:pointer}
+#double small{display:block;font-size:14px;margin-top:7px}
+.guessInput{width:100%;padding:16px;font-size:24px;text-align:center;border:0;border-radius:15px;margin:15px 0}
+.guessMessage{font-size:24px;font-weight:bold;margin:15px 0;min-height:35px}
+.guessRewards{background:#202c46;border-radius:16px;padding:12px;margin:10px 0;line-height:1.9}
+.guessAttempt.wrong{color:#e84118;text-decoration:line-through}.guessAttempt.current{color:#f1c40f}.guessAttempt.done{color:#4cd137}
+.good{color:#4cd137}.bad{color:#e84118}.hint{color:#f1c40f;font-size:17px}
+.memoryGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}
+.memoryCard{height:70px;background:#303c58;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:32px;cursor:pointer;user-select:none}
+.memoryCard.open{background:#fff;color:#111}.memoryCard.matched{background:#4cd137;cursor:default}
+.win{font-size:28px;color:#4cd137;font-weight:bold;margin:15px}.crash{font-size:26px;color:#e84118;font-weight:bold}
+.abilityText{position:absolute;left:50%;top:28%;transform:translate(-50%,-50%);z-index:4500;font-size:28px;font-weight:bold;color:#f1c40f;display:none;text-shadow:0 3px 10px #000}
+@media(max-height:600px){
+#top{height:60px}#game{height:calc(100vh - 60px)}
+.control button{width:54px;height:54px}
+#carSmall,#carNormal{bottom:82px}
+#left,#right,#up,#down{bottom:10px}#ability{bottom:10px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="top">
+<div class="stat"><div class="label">الجولة</div><div class="number" id="score">0</div></div>
+<div class="stat"><div class="label">الوقت</div><div class="number" id="time">30</div></div>
+<div class="stat"><div class="label">الإجمالي</div><div class="number" id="total">0</div></div>
+</div>
+
+<div id="game">
+
+<button id="sound" onclick="toggleSound()">🔊</button>
+<button id="back" onclick="goHome()">🏠</button>
+
+<div id="screen"></div>
+<div id="target"></div>
+<div id="bomb">💣</div>
+
+<div id="double" onclick="useDouble()">×2<small>اضغط للتفعيل</small></div>
+
+<div id="runnerInfo" class="info">🏃 <span id="runnerScore">0</span></div>
+<div id="parkingInfo" class="info">🚗 <span id="parkingTime">0.0</span> ثانية</div>
+<div id="difficultyInfo" class="info">الصعوبة: <span id="difficultyText">1</span></div>
+<div id="abilityText"></div>
+
+<canvas id="runnerCanvas"></canvas>
+<canvas id="parkingCanvas"></canvas>
+
+<div id="left" class="control"><button>◀</button></div>
+<div id="right" class="control"><button>▶</button></div>
+<div id="up" class="control"><button>▲</button></div>
+<div id="down" class="control"><button>▼</button></div>
+
+<div id="ability" class="control"><button id="abilityButton">🎭</button></div>
+
+<div id="carSmall" class="control"><button>🔍➖</button></div>
+<div id="carNormal" class="control"><button>🔍➕</button></div>
+
+</div>
+
+<script>
+
+let totalPoints=Number(localStorage.getItem("v8_total"))||0;
+const TEST_ALL_LEVELS=false;
+
+let selectedLevel=Number(localStorage.getItem("v8_level"))||0;
+let score=0,time=30,timer=null;
+let circleRunning=false,runnerRunning=false,parkingRunning=false,guessingRunning=false,memoryRunning=false;
+let sound=true,audio=null;
+
+const levels=[
+{points:0,shape:"🔷",runner:"🧒",car:"🚲",name:"البلورية",ability:"jump"},
+{points:10000,shape:"🟠",runner:"🧑‍💼",car:"🛵",name:"النارية",ability:"shield"},
+{points:25000,shape:"🟩",runner:"💂",car:"🛹",name:"الزمردية",ability:"break"},
+{points:50000,shape:"🟪",runner:"🥷",car:"🏍️",name:"النيونية",ability:"speedShield"},
+{points:100000,shape:"🌟",runner:"🧑‍🚀",car:"🏎️",name:"الذهبية",ability:"rocket"},
+{points:250000,shape:"🔶",runner:"🧌",car:"🛩️",name:"الأسطورية",ability:"moveObstacles"},
+{points:500000,shape:"👑",runner:"🦸",car:"🚄",name:"الملكية",ability:"fly"},
+{points:1000000,shape:"💎",runner:"🧞",car:"🛸",name:"الألماسية",ability:"invisible"}
+];
+
+const milestones=[1000,5000,10000,50000,100000,250000,500000,1000000];
+let doubleIndex=Number(localStorage.getItem("v8_doubleIndex"))||0;
+let doubleAvailable=false,doubleTimeout=null;
+
+const game=document.getElementById("game");
+const screen=document.getElementById("screen");
+const target=document.getElementById("target");
+const bomb=document.getElementById("bomb");
+const doubleBox=document.getElementById("double");
+const scoreEl=document.getElementById("score");
+const timeEl=document.getElementById("time");
+const totalEl=document.getElementById("total");
+const runnerCanvas=document.getElementById("runnerCanvas");
+const parkingCanvas=document.getElementById("parkingCanvas");
+const rctx=runnerCanvas.getContext("2d");
+const pctx=parkingCanvas.getContext("2d");
+
+function getLevel(){
+if(TEST_ALL_LEVELS)return selectedLevel;
+let n=0;
+for(let i=0;i<levels.length;i++)if(totalPoints>=levels[i].points)n=i;
+return n;
+}
+
+function updateLevel(){
+if(!TEST_ALL_LEVELS)selectedLevel=getLevel();
+selectedLevel=Math.max(0,Math.min(7,selectedLevel));
+localStorage.setItem("v8_level",selectedLevel);
+}
+
+function addPoints(n){
+n=Math.max(0,Math.floor(n));
+if(doubleAvailable)n*=2;
+totalPoints+=n;
+localStorage.setItem("v8_total",totalPoints);
+totalEl.textContent=totalPoints.toLocaleString();
+if(!TEST_ALL_LEVELS){
+selectedLevel=getLevel();
+localStorage.setItem("v8_level",selectedLevel);
+}
+checkDouble();
+}
+
+function checkDouble(){
+if(doubleIndex>=milestones.length)return;
+if(totalPoints>=milestones[doubleIndex]&&!doubleAvailable){
+doubleAvailable=true;
+doubleBox.style.display="block";
+clearTimeout(doubleTimeout);
+doubleTimeout=setTimeout(()=>{
+if(doubleAvailable){
+doubleAvailable=false;
+doubleBox.style.display="none";
+doubleIndex++;
+localStorage.setItem("v8_doubleIndex",doubleIndex);
+}},5000);
+}
+}
+
+function useDouble(){
+if(!doubleAvailable)return;
+doubleAvailable=false;
+doubleBox.style.display="none";
+clearTimeout(doubleTimeout);
+doubleIndex++;
+localStorage.setItem("v8_doubleIndex",doubleIndex);
+beep(1000,.15);
+}
+
+function initAudio(){
+if(!sound)return;
+const AC=window.AudioContext||window.webkitAudioContext;
+if(!AC)return;
+if(!audio)audio=new AC();
+if(audio.state==="suspended")audio.resume();
+}
+
+function beep(f,d){
+if(!sound)return;
+initAudio();
+if(!audio)return;
+let o=audio.createOscillator(),g=audio.createGain();
+o.frequency.value=f;
+g.gain.setValueAtTime(.15,audio.currentTime);
+g.gain.exponentialRampToValueAtTime(.01,audio.currentTime+d);
+o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+}
+
+function toggleSound(){
+sound=!sound;
+document.getElementById("sound").textContent=sound?"🔊":"🔇";
+}
+
+function showHome(){
+stopAll();
+let l=getLevel();
+let next=levels[l+1]?.points||null;
+
+screen.innerHTML=`
+<div class="card">
+<h1>🎮 اضغط بسرعة V8.6</h1>
+<div class="desc">
+المستوى الحالي: <strong>${levels[l].name}</strong>
+<div class="shape">${levels[l].shape}</div>
+إجمالي النقاط: <strong>${totalPoints.toLocaleString()}</strong>
+<div class="progress"><div class="fill" style="width:${Math.min(100,(totalPoints/(next||1000000))*100)}%"></div></div>
+${next?"المستوى التالي عند "+next.toLocaleString()+" نقطة":"💎 وصلت للمليون!"}
+</div>
+<h3>اختر اللعبة</h3>
+<button onclick="startCircle()">🎯 الدائرة</button>
+<button onclick="startRunner()">🏃 الجري</button>
+<button onclick="startParking()">🚗 المواقف</button>
+<button onclick="startGuessing()">🔮 التخمين</button>
+<button onclick="startMemory()">🧠 الذاكرة</button>
+<br>
+<button onclick="collection()">🎨 المجموعة</button>
+</div>`;
+
+screen.style.display="flex";
+screen.style.pointerEvents="auto";
+}
+
+function hideHome(){
+screen.style.display="none";
+screen.style.pointerEvents="none";
+document.getElementById("back").style.display="block";
+}
+
+function startCircle(){
+stopAll();hideHome();circleRunning=true;score=0;time=30;
+scoreEl.textContent=0;timeEl.textContent=30;showTarget();
+timer=setInterval(()=>{
+if(!circleRunning)return;
+time--;timeEl.textContent=time;
+if(time<=0)endCircle();
+},1000);
+}
+
+function move(obj,size){
+let w=game.clientWidth,h=game.clientHeight;
+obj.style.left=Math.random()*Math.max(1,w-size)+"px";
+obj.style.top=Math.random()*Math.max(1,h-size)+"px";
+}
+
+function showTarget(){
+if(!circleRunning)return;
+target.style.display="flex";
+let size=Math.max(18,70-Math.floor(score/2)*3);
+target.style.width=size+"px";target.style.height=size+"px";
+target.textContent=levels[selectedLevel].shape;
+target.style.fontSize=Math.max(12,size*.55)+"px";
+target.style.background=`hsl(${Math.random()*360},85%,55%)`;
+target.style.border="3px solid white";
+move(target,size);
+
+if(Math.random()<Math.min(.8,.3+score/60))
+setTimeout(()=>{if(circleRunning)showBomb()},250+Math.random()*400);
+}
+
+function showBomb(){
+if(!circleRunning)return;
+target.style.display="none";bomb.style.display="flex";move(bomb,65);
+setTimeout(()=>{if(circleRunning){bomb.style.display="none";showTarget()}},700);
+}
+
+target.addEventListener("pointerdown",e=>{
+if(!circleRunning)return;
+e.preventDefault();score++;scoreEl.textContent=score;addPoints(1);beep(700,.06);
+target.style.display="none";setTimeout(showTarget,40);
+});
+
+bomb.addEventListener("pointerdown",e=>{
+if(!circleRunning)return;
+e.preventDefault();score=0;scoreEl.textContent=0;bomb.style.display="none";beep(90,.3);setTimeout(showTarget,200);
+});
+
+function endCircle(){
+circleRunning=false;clearInterval(timer);target.style.display="none";bomb.style.display="none";
+endScreen("🎯 انتهت الجولة",score);
+}
+
+/* الجري */
+let runnerX=0,runnerY=0,runnerScore=0,runnerFrame;
+let runnerObstacles=[];
+let runnerKeys={left:false,right:false};
+let jumping=false,jumpY=0,jumpVelocity=0;
+const GRAVITY=.9,JUMP_POWER=15;
+let abilityActive=false,abilityCooldown=false,abilityTimer=null,cooldownTimer=null;
+
+function resizeRunner(){
+runnerCanvas.width=game.clientWidth;runnerCanvas.height=game.clientHeight;
+}
+
+function startRunner(){
+stopAll();hideHome();runnerRunning=true;resizeRunner();runnerScore=0;
+runnerX=runnerCanvas.width/2;runnerY=runnerCanvas.height-100;runnerObstacles=[];
+jumping=false;jumpY=0;jumpVelocity=0;
+let d=selectedLevel;
+for(let i=0;i<7+d;i++){
+runnerObstacles.push({
+x:30+Math.random()*Math.max(1,runnerCanvas.width-60),
+y:-100-i*150,speed:3.5+d*.45
+});
+}
+runnerCanvas.style.display="block";
+document.getElementById("runnerInfo").style.display="block";
+document.getElementById("difficultyInfo").style.display="block";
+document.getElementById("difficultyText").textContent=d+1;
+document.getElementById("runnerScore").textContent=0;
+resetAbility();showRunnerControls();runnerLoop();
+}
+
+function doJump(){
+if(!runnerRunning||jumping)return;
+jumping=true;jumpVelocity=JUMP_POWER;showAbilityText("🎭 قفزة!");beep(850,.08);
+}
+
+function isJumpingOverObstacle(o){
+if(!jumping&&jumpY<=25)return false;
+let playerY=runnerY-jumpY;
+let verticalDifference=Math.abs(o.y-playerY);
+return jumpY>=28&&verticalDifference<55;
+}
+
+function showAbilityText(text){
+let el=document.getElementById("abilityText");el.textContent=text;el.style.display="block";
+setTimeout(()=>el.style.display="none",450);
+}
+
+function resetAbility(){
+clearTimeout(abilityTimer);clearInterval(cooldownTimer);
+abilityActive=false;abilityCooldown=false;updateAbilityButton();
+}
+
+function updateAbilityButton(){
+let box=document.getElementById("ability"),btn=document.getElementById("abilityButton");
+if(!runnerRunning){box.style.display="none";return}
+box.style.display="block";
+if(abilityCooldown){
+box.classList.remove("ready");box.classList.add("cooldown");
+}else{
+box.classList.remove("cooldown");box.classList.add("ready");btn.textContent="🎭";
+}
+}
+
+function startAbility(){
+if(!runnerRunning||abilityCooldown||abilityActive)return;
+let a=levels[selectedLevel].ability;
+abilityActive=true;showAbilityText(getAbilityText(a));beep(900,.1);
+
+if(a==="jump"&&!jumping){jumping=true;jumpVelocity=18}
+if(a==="break")runnerObstacles.forEach(o=>{if(Math.abs(o.y-runnerY)<230)o.y=runnerCanvas.height+200});
+if(a==="rocket")fireRockets();
+if(a==="moveObstacles")moveObstaclesSideways();
+
+let duration=a==="jump"?900:a==="shield"?3500:a==="break"?1000:a==="speedShield"?4000:a==="rocket"?1200:a==="moveObstacles"?3500:a==="fly"?4500:a==="invisible"?4500:3000;
+
+clearTimeout(abilityTimer);
+abilityTimer=setTimeout(()=>{abilityActive=false;startCooldown()},duration);
+}
+
+function getAbilityText(a){
+return{jump:"🎭 قفزة!",shield:"🛡️ حماية!",break:"💥 تكسير!",speedShield:"⚡ سرعة وحماية!",rocket:"🚀 صواريخ!",moveObstacles:"↔️ تحريك الحواجز!",fly:"🪽 طيران!",invisible:"👻 اختفاء!"}[a]||"🎭 قدرة!";
+}
+
+function startCooldown(){
+abilityCooldown=true;let left=5;
+let btn=document.getElementById("abilityButton"),box=document.getElementById("ability");
+box.classList.remove("ready");box.classList.add("cooldown");btn.textContent=left;
+clearInterval(cooldownTimer);
+cooldownTimer=setInterval(()=>{
+left--;
+if(left<=0){clearInterval(cooldownTimer);abilityCooldown=false;updateAbilityButton();return}
+btn.textContent=left;
+},1000);
+}
+
+function fireRockets(){
+runnerObstacles.forEach(o=>{if(Math.abs(o.y-runnerY)<350)o.y=runnerCanvas.height+300});
+}
+
+function moveObstaclesSideways(){
+runnerObstacles.forEach((o,i)=>{o.side=true;o.dir=i%2?1:-1});
+}
+
+function runnerLoop(){
+if(!runnerRunning)return;
+rctx.clearRect(0,0,runnerCanvas.width,runnerCanvas.height);
+rctx.fillStyle="#18243a";rctx.fillRect(0,0,runnerCanvas.width,runnerCanvas.height);
+
+let a=levels[selectedLevel].ability;
+if(runnerKeys.left)runnerX-=7;
+if(runnerKeys.right)runnerX+=7;
+runnerX=Math.max(25,Math.min(runnerCanvas.width-25,runnerX));
+
+if(jumping){
+jumpY+=jumpVelocity;jumpVelocity-=GRAVITY;
+if(jumpY<=0){jumpY=0;jumpVelocity=0;jumping=false}
+}
+
+if(a==="fly"&&abilityActive)jumpY=100;
+
+let obstacleSpeed=a==="speedShield"&&abilityActive?7:1;
+
+for(let o of runnerObstacles){
+o.y+=o.speed*obstacleSpeed;
+
+if(o.side&&abilityActive&&a==="moveObstacles"){
+o.x+=o.dir*2.5;
+if(o.x<25||o.x>runnerCanvas.width-25)o.dir*=-1;
+}
+
+rctx.font="35px Arial";rctx.textAlign="center";rctx.fillText("🚧",o.x,o.y);
+
+let jumpedOver=isJumpingOverObstacle(o);
+let playerHeight=jumpY>25?10:40;
+let collision=Math.abs(o.x-runnerX)<35&&Math.abs(o.y-runnerY)<playerHeight;
+
+if(collision&&jumpedOver){
+runnerScore++;document.getElementById("runnerScore").textContent=runnerScore;addPoints(1);o.y=-100-Math.random()*200;o.x=30+Math.random()*Math.max(1,runnerCanvas.width-60);beep(1000,.04);continue;
+}
+
+if(collision){
+if(a==="shield"&&abilityActive){o.y=runnerCanvas.height+200;beep(1200,.08);continue}
+if(a==="speedShield"&&abilityActive){o.y=runnerCanvas.height+200;continue}
+if(a==="invisible"&&abilityActive)continue;
+if(a==="fly"&&abilityActive)continue;
+finishRunner();return;
+}
+
+if(o.y>runnerCanvas.height+50){
+o.y=-50-Math.random()*250;o.x=30+Math.random()*Math.max(1,runnerCanvas.width-60);o.side=false;
+runnerScore++;document.getElementById("runnerScore").textContent=runnerScore;addPoints(2);
+}
+}
+
+rctx.font="42px Arial";rctx.textAlign="center";
+if(a==="invisible"&&abilityActive)rctx.globalAlpha=.18;
+rctx.fillText(levels[selectedLevel].runner,runnerX,runnerY-jumpY);
+rctx.globalAlpha=1;
+
+if(a==="rocket"&&abilityActive){
+rctx.font="24px Arial";
+rctx.fillText("🚀",runnerX-28,runnerY-jumpY-35);
+rctx.fillText("🚀",runnerX+28,runnerY-jumpY-35);
+}
+
+runnerFrame=requestAnimationFrame(runnerLoop);
+}
+
+function showRunnerControls(){
+hideControls();
+document.getElementById("left").style.display="block";
+document.getElementById("right").style.display="block";
+document.getElementById("ability").style.display="block";
+document.getElementById("abilityButton").textContent="🎭";
+updateAbilityButton();
+}
+
+function finishRunner(){
+runnerRunning=false;cancelAnimationFrame(runnerFrame);runnerCanvas.style.display="none";
+document.getElementById("runnerInfo").style.display="none";
+document.getElementById("difficultyInfo").style.display="none";
+document.getElementById("abilityText").style.display="none";
+clearTimeout(abilityTimer);clearInterval(cooldownTimer);hideControls();
+endScreen("🏃 انتهى الجري",runnerScore*2);
+}
+
+/* المواقف */
+let carX=0,carY=0,carAngle=0,parkingFrame,parkingStart,parkingSpot,parkingObstacles=[],parkingDifficulty=1,carScale=1;
+const MIN_CAR_SCALE=.55,CAR_SCALE_STEP=.05,BASE_CAR_HALF_WIDTH=24,BASE_CAR_HALF_HEIGHT=30;
+let keys={left:false,right:false,up:false,down:false};
+
+function getCarHalfWidth(){return BASE_CAR_HALF_WIDTH*carScale}
+function getCarHalfHeight(){return BASE_CAR_HALF_HEIGHT*carScale}
+
+function makeCarSmaller(){if(!parkingRunning)return;carScale=Math.max(MIN_CAR_SCALE,carScale-CAR_SCALE_STEP);beep(450,.05)}
+function makeCarNormal(){if(!parkingRunning)return;carScale=Math.min(1,carScale+CAR_SCALE_STEP);beep(700,.05)}
+function resizeParking(){parkingCanvas.width=game.clientWidth;parkingCanvas.height=game.clientHeight}
+
+function createSpot(){
+let d=selectedLevel,sw=Math.max(80,85+d*3),sh=Math.max(115,115+d*3),margin=60;
+parkingSpot={
+x:margin+Math.random()*Math.max(1,parkingCanvas.width-sw-margin*2),
+y:80+Math.random()*Math.max(1,parkingCanvas.height-sh-170),
+width:sw,height:sh
+};
+}
+
+function distanceToSegment(px,py,x1,y1,x2,y2){
+let dx=x2-x1,dy=y2-y1;
+if(dx===0&&dy===0)return Math.hypot(px-x1,py-y1);
+let t=((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy);
+t=Math.max(0,Math.min(1,t));
+let x=x1+t*dx,y=y1+t*dy;
+return Math.hypot(px-x,py-y);
+}
+
+function createParkingObstacles(){
+parkingObstacles=[];
+let d=selectedLevel,count=Math.min(10,4+d),size=36;
+let startX=parkingCanvas.width/2,startY=parkingCanvas.height-75;
+let targetX=parkingSpot.x+parkingSpot.width/2,targetY=parkingSpot.y+parkingSpot.height/2;
+let attempts=0;
+
+while(parkingObstacles.length<count&&attempts<5000){
+attempts++;
+let x=25+Math.random()*Math.max(1,parkingCanvas.width-size-50);
+let y=70+Math.random()*Math.max(1,parkingCanvas.height-size-120);
+let centerX=x+size/2,centerY=y+size/2;
+if(distanceToSegment(centerX,centerY,startX,startY,targetX,targetY)<70)continue;
+let nearSpot=x+size>parkingSpot.x-25&&x<parkingSpot.x+parkingSpot.width+25&&y+size>parkingSpot.y-25&&y<parkingSpot.y+parkingSpot.height+25;
+if(nearSpot)continue;
+let overlap=false;
+for(let o of parkingObstacles){
+if(x<o.x+o.size+20&&x+size>o.x-20&&y<o.y+o.size+20&&y+size>o.y-20){overlap=true;break}
+}
+if(overlap)continue;
+parkingObstacles.push({x:x,y:y,size:size});
+}
+}
+
+function rotatedPoint(px,py){
+let c=Math.cos(carAngle),s=Math.sin(carAngle);
+return{x:carX+px*c-py*s,y:carY+px*s+py*c};
+}
+
+function carCorners(){
+let hw=getCarHalfWidth(),hh=getCarHalfHeight();
+return[rotatedPoint(-hw,-hh),rotatedPoint(hw,-hh),rotatedPoint(-hw,hh),rotatedPoint(hw,hh)];
+}
+
+function checkPreciseCollision(){
+let corners=carCorners();
+for(let o of parkingObstacles){
+for(let p of corners){
+if(p.x>=o.x&&p.x<=o.x+o.size&&p.y>=o.y&&p.y<=o.y+o.size)return true;
+}
+let dist=Math.hypot(carX-(o.x+o.size/2),carY-(o.y+o.size/2));
+if(dist<Math.sqrt(getCarHalfWidth()**2+getCarHalfHeight()**2)+o.size/2)return true;
+}
+return false;
+}
+
+function isCarParkedCorrectly(){
+if(carScale<.999)return false;
+let cx=parkingSpot.x+parkingSpot.width/2,cy=parkingSpot.y+parkingSpot.height/2;
+if(Math.abs(carX-cx)>14||Math.abs(carY-cy)>14)return false;
+let normalized=(carAngle%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+let angleError=Math.min(normalized,Math.abs(normalized-Math.PI*2));
+if(angleError>.20)return false;
+for(let p of carCorners()){
+if(p.x<parkingSpot.x||p.x>parkingSpot.x+parkingSpot.width||p.y<parkingSpot.y||p.y>parkingSpot.y+parkingSpot.height)return false;
+}
+return true;
+}
+
+function drawParkingObstacles(){
+for(let o of parkingObstacles){
+pctx.fillStyle="rgba(0,0,0,.35)";pctx.fillRect(o.x+3,o.y+5,o.size,o.size);
+pctx.fillStyle="#e74c3c";pctx.fillRect(o.x,o.y,o.size,o.size);
+pctx.fillStyle="#f1c40f";pctx.fillRect(o.x,o.y+6,o.size,6);pctx.fillRect(o.x,o.y+21,o.size,6);
+}
+}
+
+function drawCar(){
+pctx.save();pctx.translate(carX,carY);pctx.rotate(carAngle);pctx.scale(carScale,carScale);
+pctx.fillStyle="rgba(0,0,0,.35)";pctx.beginPath();pctx.ellipse(0,6,25,35,0,0,Math.PI*2);pctx.fill();
+pctx.font="48px Arial";pctx.textAlign="center";pctx.textBaseline="middle";pctx.fillText(levels[selectedLevel].car,0,0);pctx.restore();
+}
+
+function startParking(){
+stopAll();hideHome();parkingRunning=true;resizeParking();parkingDifficulty=selectedLevel+1;
+createSpot();carScale=1;carX=parkingCanvas.width/2;carY=parkingCanvas.height-75;carAngle=0;createParkingObstacles();
+parkingStart=performance.now();parkingCanvas.style.display="block";
+document.getElementById("parkingInfo").style.display="block";
+document.getElementById("difficultyInfo").style.display="block";
+document.getElementById("difficultyText").textContent=parkingDifficulty;
+showParkingControls();parkingLoop();
+}
+
+function parkingLoop(){
+if(!parkingRunning)return;
+let w=parkingCanvas.width,h=parkingCanvas.height;
+pctx.clearRect(0,0,w,h);pctx.fillStyle="#263653";pctx.fillRect(0,0,w,h);
+pctx.strokeStyle="#344764";pctx.lineWidth=2;
+for(let x=0;x<w;x+=70){pctx.beginPath();pctx.moveTo(x,0);pctx.lineTo(x,h);pctx.stroke()}
+for(let y=0;y<h;y+=70){pctx.beginPath();pctx.moveTo(0,y);pctx.lineTo(w,y);pctx.stroke()}
+pctx.strokeStyle="#fff";pctx.lineWidth=4;pctx.strokeRect(parkingSpot.x,parkingSpot.y,parkingSpot.width,parkingSpot.height);
+pctx.font="27px Arial";pctx.textAlign="center";pctx.fillText("🅿️",parkingSpot.x+parkingSpot.width/2,parkingSpot.y+parkingSpot.height/2+9);
+drawParkingObstacles();
+
+let speed=1.8+parkingDifficulty*.15;
+if(keys.up){carX+=Math.sin(carAngle)*speed*2;carY-=Math.cos(carAngle)*speed*2}
+if(keys.down){carX-=Math.sin(carAngle)*speed;carY+=Math.cos(carAngle)*speed}
+if(keys.left)carAngle-=.045;
+if(keys.right)carAngle+=.045;
+
+let hw=getCarHalfWidth(),hh=getCarHalfHeight();
+carX=Math.max(hw,Math.min(w-hw,carX));carY=Math.max(hh,Math.min(h-hh,carY));
+
+if(checkPreciseCollision()){finishParkingCrash();return}
+drawCar();
+
+let seconds=(performance.now()-parkingStart)/1000;
+document.getElementById("parkingTime").textContent=seconds.toFixed(1);
+
+if(isCarParkedCorrectly()&&seconds>.7){finishParking(seconds);return}
+parkingFrame=requestAnimationFrame(parkingLoop);
+}
+
+function finishParking(seconds){
+if(!parkingRunning)return;
+parkingRunning=false;cancelAnimationFrame(parkingFrame);parkingCanvas.style.display="none";
+document.getElementById("parkingInfo").style.display="none";document.getElementById("difficultyInfo").style.display="none";hideControls();
+let points=Math.max(100,Math.round(800-seconds*35))+selectedLevel*50;
+addPoints(points);beep(1000,.15);
+
+screen.innerHTML=`
+<div class="card">
+<div class="win">🏆 فــــــــوز!</div>
+<h1>🚗 موقف ممتاز!</h1>
+<div class="desc">
+الوقت: <strong>${seconds.toFixed(1)} ثانية</strong><br><br>
+حجم السيارة: <strong>100%</strong><br>
+✅ داخل الموقف<br>✅ في المنتصف<br>✅ الاتجاه الصحيح<br><br>
+النقاط: <strong>+${points.toLocaleString()}</strong><br><br>
+الإجمالي: <strong>${totalPoints.toLocaleString()}</strong>
+</div>
+<button onclick="startParking()">🔄 موقف جديد</button>
+<button onclick="showHome()">🏠 الرئيسية</button>
+</div>`;
+screen.style.display="flex";screen.style.pointerEvents="auto";document.getElementById("back").style.display="none";
+}
+
+function finishParkingCrash(){
+if(!parkingRunning)return;
+parkingRunning=false;cancelAnimationFrame(parkingFrame);parkingCanvas.style.display="none";
+document.getElementById("parkingInfo").style.display="none";document.getElementById("difficultyInfo").style.display="none";hideControls();beep(100,.4);
+screen.innerHTML=`
+<div class="card">
+<div class="crash">💥 اصطدمت!</div>
+<h1>🚧 حاول مرة أخرى</h1>
+<div class="desc">
+الحواجز موزعة مع وجود مسار قابل للوصول للموقف.<br><br>
+استخدم:<br>🔍➖ لتصغير السيارة<br>🔍➕ لإعادتها للحجم الطبيعي<br><br>
+⚠️ للفوز يجب إعادة السيارة إلى حجمها الطبيعي.
+</div>
+<button onclick="startParking()">🔄 موقف جديد</button>
+<button onclick="showHome()">🏠 الرئيسية</button>
+</div>`;
+screen.style.display="flex";screen.style.pointerEvents="auto";document.getElementById("back").style.display="none";
+}
+
+function showParkingControls(){
+hideControls();
+document.getElementById("left").style.display="block";
+document.getElementById("right").style.display="block";
+document.getElementById("up").style.display="block";
+document.getElementById("down").style.display="block";
+document.getElementById("carSmall").style.display="block";
+document.getElementById("carNormal").style.display="block";
+document.getElementById("ability").style.display="none";
+}
+
+function hideControls(){document.querySelectorAll(".control").forEach(x=>x.style.display="none")}
+
+function bind(id,key){
+let el=document.getElementById(id);
+el.addEventListener("pointerdown",e=>{
+e.preventDefault();keys[key]=true;
+if(key==="left"||key==="right")runnerKeys[key]=true;
+});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>{
+el.addEventListener(ev,e=>{
+e.preventDefault();keys[key]=false;
+if(key==="left"||key==="right")runnerKeys[key]=false;
+});
+});
+}
+
+bind("left","left");bind("right","right");bind("up","up");bind("down","down");
+
+document.getElementById("carSmall").addEventListener("pointerdown",e=>{e.preventDefault();makeCarSmaller()});
+document.getElementById("carNormal").addEventListener("pointerdown",e=>{e.preventDefault();makeCarNormal()});
+
+document.getElementById("ability").addEventListener("pointerdown",e=>{
+e.preventDefault();if(!runnerRunning)return;
+if(selectedLevel===0)doJump();else startAbility();
+});
+
+document.addEventListener("keydown",e=>{
+if(e.key==="ArrowLeft"){keys.left=true;runnerKeys.left=true}
+if(e.key==="ArrowRight"){keys.right=true;runnerKeys.right=true}
+if(e.key==="ArrowUp")keys.up=true;
+if(e.key==="ArrowDown")keys.down=true;
+if(e.code==="Space"&&runnerRunning){
+e.preventDefault();
+if(selectedLevel===0)doJump();else startAbility();
+}
+if(e.key==="["&&parkingRunning)makeCarSmaller();
+if(e.key==="]"&&parkingRunning)makeCarNormal();
+});
+
+document.addEventListener("keyup",e=>{
+if(e.key==="ArrowLeft"){keys.left=false;runnerKeys.left=false}
+if(e.key==="ArrowRight"){keys.right=false;runnerKeys.right=false}
+if(e.key==="ArrowUp")keys.up=false;
+if(e.key==="ArrowDown")keys.down=false;
+});
+
+/* التخمين */
+let guessAnswer=0,guessAttempts=0;
+
+function startGuessing(){stopAll();hideHome();guessingRunning=true;newGuessRound()}
+
+function newGuessRound(){
+guessAnswer=Math.floor(Math.random()*500)+1;guessAttempts=0;
+screen.innerHTML=`
+<div class="card">
+<h1>🔮 لعبة التخمين</h1>
+<div class="desc">خمن الرقم السري بين <strong>1 و 500</strong></div>
+<div class="guessRewards">
+<div id="attempt1" class="guessAttempt current">🎯 الأولى: 🏆 10,000 نقطة</div>
+<div id="attempt2" class="guessAttempt">🎯 الثانية: 🏆 5,000 نقطة</div>
+<div id="attempt3" class="guessAttempt">🎯 الثالثة: 🏆 2,500 نقطة</div>
+<div id="attempt4" class="guessAttempt">🎯 الرابعة: 🏆 1,250 نقطة</div>
+<div id="attempt5" class="guessAttempt">🎯 الخامسة: 🏆 625 نقطة</div>
+</div>
+<input id="guessInput" class="guessInput" type="number" min="1" max="500" inputmode="numeric" placeholder="اكتب الرقم" onkeydown="if(event.key==='Enter')submitGuess()">
+<button onclick="submitGuess()">🎯 تخمين</button>
+<div id="guessMessage" class="guessMessage"></div>
+<div class="hint">إذا أخطأت سأخبرك: أكبر أو أصغر</div><br>
+<button onclick="goHome()">🏠 خروج</button>
+</div>`;
+screen.style.display="flex";screen.style.pointerEvents="auto";
+setTimeout(()=>document.getElementById("guessInput")?.focus(),100);
+}
+
+function getGuessPoints(attempt){return Math.max(100,10000/Math.pow(2,attempt-1))}
+
+function submitGuess(){
+let input=document.getElementById("guessInput"),msg=document.getElementById("guessMessage"),n=Number(input.value);
+if(!Number.isInteger(n)||n<1||n>500){msg.className="guessMessage bad";msg.textContent="⚠️ اكتب رقمًا من 1 إلى 500";return}
+guessAttempts++;
+for(let i=1;i<=5;i++){
+let el=document.getElementById("attempt"+i);if(!el)continue;
+el.classList.remove("current","wrong","done");
+if(i<guessAttempts)el.classList.add("wrong");else if(i===guessAttempts)el.classList.add("current");
+}
+if(n===guessAnswer){
+let points=Math.round(getGuessPoints(guessAttempts));addPoints(points);beep(1100,.25);
+msg.className="guessMessage good";
+msg.innerHTML=`🎉🎉 صحيح! 🎉🎉<br>الرقم هو: <strong>${guessAnswer}</strong><br><br>🏆 حصلت على: <strong>+${points.toLocaleString()} نقطة</strong><br><br>المحاولة: <strong>${guessAttempts}</strong>`;
+let current=document.getElementById("attempt"+guessAttempts);
+if(current){current.classList.remove("current","wrong");current.classList.add("done")}
+input.disabled=true;
+let b=document.createElement("button");b.textContent="🔄 جولة جديدة";b.onclick=newGuessRound;msg.after(b);return;
+}
+let current=document.getElementById("attempt"+guessAttempts);
+if(current){current.classList.remove("current");current.classList.add("wrong")}
+if(guessAttempts<5){
+let next=document.getElementById("attempt"+(guessAttempts+1));if(next)next.classList.add("current");
+}
+msg.className="guessMessage bad";
+msg.textContent=n<guessAnswer?"❌ خطأ! الرقم أكبر ⬆️":"❌ خطأ! الرقم أصغر ⬇️";
+input.select();
+}
+
+/* الذاكرة */
+let memoryCards=[],memoryOpen=[],memoryMatchedCards=[],memoryMatched=0,memoryLocked=false,memoryAttempts=0;
+const memorySymbols=["🍎","🍌","🍇","🍉","🍓","🍒","🥝","🍍","🥕","🌽","🍋","🥑","🍊","🍑","🥥","🍈","🍪","🍩","🍔","🍕"];
+
+function getMemoryPairs(){return Math.min(10,4+selectedLevel)}
+function startMemory(){stopAll();hideHome();memoryRunning=true;newMemoryGame()}
+
+function newMemoryGame(){
+let pairs=getMemoryPairs(),symbols=memorySymbols.slice(0,pairs);
+memoryCards=[...symbols,...symbols].sort(()=>Math.random()-.5);
+memoryOpen=[];memoryMatchedCards=[];memoryMatched=0;memoryLocked=false;memoryAttempts=0;
+screen.innerHTML=`
+<div class="card">
+<h1>🧠 لعبة الذاكرة</h1>
+<div class="desc">طابق البطاقات المتشابهة<br>عدد الأزواج: <strong>${pairs}</strong><br>صعوبة المستوى: <strong>${selectedLevel+1}</strong></div>
+<div>المحاولات: <strong id="memAttempts">0</strong></div>
+<div class="memoryGrid" id="memoryGrid"></div>
+<button onclick="newMemoryGame()">🔄 إعادة اللعبة</button>
+<button onclick="goHome()">🏠 الرئيسية</button>
+</div>`;
+screen.style.display="flex";screen.style.pointerEvents="auto";renderMemory();
+}
+
+function renderMemory(){
+let grid=document.getElementById("memoryGrid");if(!grid)return;
+grid.innerHTML="";
+memoryCards.forEach((s,i)=>{
+let b=document.createElement("div");b.className="memoryCard";
+let matched=memoryMatchedCards.includes(i),opened=memoryOpen.includes(i);
+b.textContent=matched||opened?s:"❓";
+if(matched)b.classList.add("matched");else if(opened)b.classList.add("open");
+if(!matched&&!opened)b.onclick=()=>flipMemory(i);
+grid.appendChild(b);
+});
+}
+
+function flipMemory(i){
+if(!memoryRunning||memoryLocked||memoryOpen.includes(i)||memoryMatchedCards.includes(i))return;
+memoryOpen.push(i);renderMemory();
+if(memoryOpen.length<2)return;
+memoryAttempts++;document.getElementById("memAttempts").textContent=memoryAttempts;
+let a=memoryOpen[0],b=memoryOpen[1];memoryLocked=true;
+setTimeout(()=>{
+if(memoryCards[a]===memoryCards[b]){memoryMatchedCards.push(a,b);memoryMatched++;beep(800,.1)}
+else beep(180,.12);
+memoryOpen=[];memoryLocked=false;renderMemory();
+if(memoryMatched===memoryCards.length/2)finishMemory();
+},650);
+}
+
+function finishMemory(){
+memoryRunning=false;
+let pairs=memoryCards.length/2,base=500+selectedLevel*100,penalty=Math.max(0,(memoryAttempts-pairs)*25),points=Math.max(100,base-penalty);
+addPoints(points);beep(1200,.3);
+screen.innerHTML=`
+<div class="card">
+<div class="win">🏆 فوز!</div>
+<h1>🧠 ممتاز!</h1>
+<div class="desc">
+أكملت جميع البطاقات.<br><br>
+عدد الأزواج: <strong>${pairs}</strong><br>
+المحاولات: <strong>${memoryAttempts}</strong><br><br>
+النقاط: <strong>+${points.toLocaleString()}</strong><br><br>
+الإجمالي: <strong>${totalPoints.toLocaleString()}</strong>
+</div>
+<button onclick="startMemory()">🔄 جولة جديدة</button>
+<button onclick="showHome()">🏠 الرئيسية</button>
+</div>`;
+screen.style.display="flex";screen.style.pointerEvents="auto";document.getElementById("back").style.display="none";
+}
+
+/* المجموعة */
+function collection(){
+stopAll();
+let html="";
+levels.forEach((l,i)=>{
+let unlocked=TEST_ALL_LEVELS||totalPoints>=l.points;
+html+=`
+<div class="level">
+<div class="shape">${l.shape}</div>
+<strong>${l.name}</strong><br>
+${l.points.toLocaleString()} نقطة<br><br>
+🏃 ${l.runner}<br>🚗 ${l.car}<br><br>
+<button ${unlocked?"":"disabled"} onclick="selectLevel(${i})">
+${selectedLevel===i?"✓ مستخدم":unlocked?"اختيار":"🔒 مقفل"}
+</button>
+</div>`;
+});
+screen.innerHTML=`
+<div class="card">
+<h1>🎨 المجموعة</h1>
+<div class="levels">${html}</div><br>
+<button onclick="showHome()">🏠 الرئيسية</button>
+</div>`;
+screen.style.display="flex";screen.style.pointerEvents="auto";
+}
+
+function selectLevel(i){
+if(!TEST_ALL_LEVELS&&totalPoints<levels[i].points)return;
+selectedLevel=i;localStorage.setItem("v8_level",i);collection();
+}
+
+function endScreen(title,points){
+document.getElementById("back").style.display="none";
+screen.innerHTML=`
+<div class="card">
+<h1>${title}</h1>
+<div class="desc">
+النقاط: <strong>${points.toLocaleString()}</strong><br><br>
+الإجمالي: <strong>${totalPoints.toLocaleString()}</strong><br><br>
+المستوى: <strong>${levels[selectedLevel].name}</strong>
+<div class="shape">${levels[selectedLevel].shape}</div>
+</div>
+<button onclick="showHome()">🏠 الرئيسية</button>
+<button onclick="startCircle()">🎯 الدائرة</button>
+<button onclick="startRunner()">🏃 الجري</button>
+<button onclick="startParking()">🚗 المواقف</button>
+<button onclick="startGuessing()">🔮 التخمين</button>
+<button onclick="startMemory()">🧠 الذاكرة</button>
+</div>`;
+screen.style.display="flex";screen.style.pointerEvents="auto";
+}
+
+function stopAll(){
+circleRunning=false;runnerRunning=false;parkingRunning=false;guessingRunning=false;memoryRunning=false;
+clearInterval(timer);cancelAnimationFrame(runnerFrame);cancelAnimationFrame(parkingFrame);
+clearTimeout(abilityTimer);clearInterval(cooldownTimer);
+target.style.display="none";bomb.style.display="none";
+runnerCanvas.style.display="none";parkingCanvas.style.display="none";
+document.getElementById("runnerInfo").style.display="none";
+document.getElementById("parkingInfo").style.display="none";
+document.getElementById("difficultyInfo").style.display="none";
+document.getElementById("abilityText").style.display="none";
+hideControls();document.getElementById("back").style.display="none";
+keys={left:false,right:false,up:false,down:false};
+runnerKeys={left:false,right:false};jumping=false;jumpY=0;jumpVelocity=0;
+abilityActive=false;abilityCooldown=false;carScale=1;
+}
+
+function goHome(){stopAll();showHome()}
+
+totalEl.textContent=totalPoints.toLocaleString();
+updateLevel();
+showHome();
+
+</script>
+</body>
+</html>
